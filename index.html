@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Countdown Timer</title>
+
+    <style>
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            font-family: "Roboto", sans-serif;
+            background: #000; /* Black background */
+            color: #eaeaea;
+        }
+
+        .timer-container {
+            background: #151515;
+            padding: 40px;
+            width: 360px;
+            border-radius: 12px;
+            box-shadow: 0px 0px 25px rgba(0,0,0,0.7);
+            text-align: center;
+        }
+
+        h2 {
+            font-size: 22px;
+            margin-bottom: 20px;
+            font-weight: 500;
+            color: #ffffff;
+        }
+
+        #seconds {
+            width: 80%;
+            padding: 10px;
+            margin-bottom: 20px;
+            border-radius: 6px;
+            border: 1px solid #444;
+            font-size: 16px;
+            background: #222;
+            color: white;
+            outline: none;
+        }
+
+        #seconds:focus {
+            border-color: #4A90E2;
+        }
+
+        #start {
+            background-color: #4A90E2;
+            border: none;
+            color: white;
+            padding: 10px 22px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: 0.25s ease;
+        }
+
+        #start:hover {
+            background-color: #3b7ac5;
+        }
+
+        .countdown-wrapper {
+            position: relative;
+            width: 180px;
+            height: 180px;
+            margin: 25px auto 10px auto;
+        }
+
+        .progress-ring {
+            transform: rotate(-90deg);
+        }
+
+        .progress-ring__bg {
+            stroke: #333;
+            stroke-width: 8;
+            fill: transparent;
+        }
+
+        .progress-ring__circle {
+            stroke: #4A90E2;
+            stroke-width: 8;
+            fill: transparent;
+            stroke-linecap: round;
+            transition: stroke-dashoffset 0.4s ease;
+        }
+
+        #countdown {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -55%);
+            font-size: 48px;
+            font-weight: 600;
+            color: #ffffff;
+        }
+
+        #status {
+            margin-top: 8px;
+            font-size: 14px;
+            color: #9f9f9f;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="timer-container">
+        <h2>Countdown Timer</h2>
+
+        <input type="number" id="seconds" placeholder="Enter seconds">
+        <br>
+        <button id="start">Start</button>
+
+        <div class="countdown-wrapper">
+            <svg class="progress-ring" width="180" height="180">
+                <!-- Background circle -->
+                <circle
+                    class="progress-ring__bg"
+                    cx="90"
+                    cy="90"
+                    r="80"
+                ></circle>
+                <!-- Animated progress circle -->
+                <circle
+                    id="progress-circle"
+                    class="progress-ring__circle"
+                    cx="90"
+                    cy="90"
+                    r="80"
+                ></circle>
+            </svg>
+            <div id="countdown">0</div>
+        </div>
+
+        <div id="status"></div>
+    </div>
+
+<script>
+   const secondsInput = document.getElementById('seconds');
+   const startButton = document.getElementById('start');
+   const countdownDisplay = document.getElementById('countdown');
+   const statusDisplay = document.getElementById('status');
+   const progressCircle = document.getElementById('progress-circle');
+
+   let countdownInterval;
+   let remainingTime;
+   let totalTime;
+
+   // Progress ring setup
+   const radius = 80;
+   const circumference = 2 * Math.PI * radius;
+
+   progressCircle.style.strokeDasharray = circumference;
+   progressCircle.style.strokeDashoffset = 0;
+
+   function setProgress(fraction) {
+       // fraction between 0 and 1
+       const offset = circumference * (1 - fraction);
+       progressCircle.style.strokeDashoffset = offset;
+   }
+
+   function playBeep() {
+       const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+       const oscillator = audioContext.createOscillator();
+       const gainNode = audioContext.createGain();
+
+       oscillator.connect(gainNode);
+       gainNode.connect(audioContext.destination);
+
+       oscillator.frequency.setValueAtTime(600, audioContext.currentTime);
+       gainNode.gain.setValueAtTime(0.25, audioContext.currentTime);
+
+       oscillator.start(audioContext.currentTime);
+       oscillator.stop(audioContext.currentTime + 0.2);
+   }
+
+   function showNotification() {
+       if ('Notification' in window) {
+           if (Notification.permission === 'granted') {
+               new Notification('Timer Complete');
+           } else if (Notification.permission !== 'denied') {
+               Notification.requestPermission().then(permission => {
+                   if (permission === 'granted') {
+                       new Notification('Timer Complete');
+                   }
+               });
+           }
+       }
+   }
+
+   function startCountdown(seconds) {
+       totalTime = seconds;
+       remainingTime = seconds;
+
+       countdownDisplay.textContent = remainingTime;
+       statusDisplay.textContent = 'Running...';
+       setProgress(1); // full circle at start
+
+       countdownInterval = setInterval(() => {
+           remainingTime--;
+           countdownDisplay.textContent = remainingTime;
+
+           const fraction = Math.max(remainingTime / totalTime, 0);
+           setProgress(fraction);
+
+           if (remainingTime <= 0) {
+               clearInterval(countdownInterval);
+               countdownDisplay.textContent = '0';
+               statusDisplay.textContent = 'Completed';
+               setProgress(0);
+               playBeep();
+               showNotification();
+           }
+       }, 1000);
+   }
+
+   startButton.addEventListener('click', () => {
+       const seconds = parseInt(secondsInput.value);
+       if (isNaN(seconds) || seconds <= 0) {
+           statusDisplay.textContent = 'Enter a valid number.';
+           return;
+       }
+
+       if (countdownInterval) clearInterval(countdownInterval);
+
+       startCountdown(seconds);
+   });
+</script>
+
+</body>
+</html>
